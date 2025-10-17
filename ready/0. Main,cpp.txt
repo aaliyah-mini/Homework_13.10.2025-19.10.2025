@@ -1,0 +1,62 @@
+#include <iostream>
+#include "ProductDA.h"
+#include "Product.h" 
+using namespace std;
+
+int main()
+{
+	//const char* conninfo = "host=localhost port=5432 user=postgres dbname=MainData password=asdf=1234asdf=1234";
+
+	const char* conninfo = "host=46.191.173.8 port=5432 user=postgres dbname=studentdb3 password=asdf=1234asdf=1234";
+
+	ProductDA productDA;
+
+	if (productDA.ConnectToDatabase(conninfo) == false)
+	{
+		return 1;
+	}
+	else
+	{
+
+		std::cout << "\n\nAdding and displaying data using SQL scripts: \n"; // Добавление и вывод данных через SQL-скрипты:
+
+		Product p1(0, "TV", 115000, 8);
+		productDA.insertProduct(p1);
+
+		Product p2(0, "Phone", 79179, 26);
+		productDA.insertProduct(p2);
+
+
+		
+		vector<Product> products = productDA.getAllProsucts();
+
+		for (auto& product : products)
+			product.display();
+
+
+		std::cout << "\n------------------------------------------\n";
+
+		std::cout << "\n\nHOMEWORK ANSWER - replacing SQL scripts with stored procedures/functions: \n"; // ОТВЕТ ПО ДОМАШНЕЙ РАБОТЕ - замена скриптов SQL на хранимые процедуры/функции:
+
+
+		Product p3(0, "Laptop", 113500, 10);
+		productDA.insertProduct_2(p3);
+
+		Product p4(0, "Printer", 14560, 13);
+		productDA.insertProduct_2(p4);
+
+
+
+		vector<Product> products2 = productDA.getAllProsucts_2();
+
+		for (auto& product2 : products2)
+			product2.display();
+
+
+		std::cout << "\n------------------------------------------\n";
+
+	}
+
+	productDA.DisconnectFromDatabase();
+	return 0;
+}

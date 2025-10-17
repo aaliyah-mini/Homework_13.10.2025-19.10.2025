@@ -1,0 +1,202 @@
+#include "ProductDA.h"
+#include <iostream>
+#include <libpq-fe.h>
+#include <string>
+
+using namespace std;
+
+ProductDA::ProductDA()
+{
+	connectionString = NULL;
+}
+
+ProductDA::~ProductDA() {
+	DisconnectFromDatabase();
+}
+
+bool ProductDA::ConnectToDatabase(const char* conninfo) {
+	connectionString = PQconnectdb(conninfo); //Мы получили строку подлкючения , подключились
+	//Данные о текущем подключении записали в переменную connectionString
+
+	if (PQstatus(connectionString) != CONNECTION_OK)
+	{
+		cout << "\nError connect to DB";
+		//Например тут можно : Создание лога о неудачной попытке воткнуться к БД со стороны пользователя : XXXXXXXX
+		return false;
+	}
+
+	cout << "\nAccept Connected to DB:";
+	return true;
+}
+
+void ProductDA::DisconnectFromDatabase()
+{
+	if (connectionString != NULL) //Если мы не были подлкючены , то уходим в ошибку
+	{
+		PQfinish(connectionString);
+		connectionString = NULL;
+		cout << "\nAccepted Disconnect";
+	}
+	else
+	{
+		cout << "\nERROR. DataBase is not connected"; //БД не подлючена (изначально)
+	}
+}
+
+bool ProductDA::insertProduct(const Product& product)
+{
+	if (connectionString == NULL or connectionString == nullptr) //или nullptr
+	{
+		cout << "\nINSERT ERROR DB NOT CONNECTED";
+		return false;
+	}
+	else
+	{
+		string query = "INSERT INTO products13102025(name,price,quantity) VALUES ('"
+			+ product.getName() + "', " +
+			to_string(product.getPrice()) + ", " +
+			to_string(product.getQuantity()) + ");";
+
+		PGresult* res = PQexec(connectionString, query.c_str());
+
+		if (PQresultStatus(res) == PGRES_COMMAND_OK)
+		{
+			cout << "\nProduct added.";
+			PQclear(res);
+			return true;
+		}
+		else
+		{
+			cout << "\nProduct dont be added.";
+			PQclear(res);
+			return false;
+		}
+
+	}
+
+}
+
+vector<Product> ProductDA::getAllProsucts()
+{
+	vector<Product> products;
+
+	if (connectionString == NULL) //или nullptr
+	{
+		cout << "\nError TAKE info from DB";
+		return products;
+	}
+	else
+	{
+		PGresult* res = PQexec(connectionString, "SELECT id,name,price,quantity FROM products13102025;");
+
+		if (PQresultStatus(res) == PGRES_TUPLES_OK)
+		{
+			int rows = PQntuples(res);
+
+			for (int i = 0; i < rows; i++)
+			{
+				int id = stoi(PQgetvalue(res, i, 0));
+				string name = PQgetvalue(res, i, 1);
+				double price = stod(PQgetvalue(res, i, 2));
+				int quantity = stoi(PQgetvalue(res, i, 3));
+
+				products.push_back(Product(id, name, price, quantity));
+			}
+		}
+		PQclear(res);
+		return products;
+
+	}
+}
+
+
+
+
+
+
+
+
+
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+// ДОМАШНЯЯ РАБОТА
+
+
+// функция по вставке данных о товаре в БД через хранимую процедуру sql
+
+bool ProductDA::insertProduct_2(const Product& product)
+{
+	if (connectionString == NULL or connectionString == nullptr) //или nullptr
+	{
+		cout << "\nINSERT ERROR DB NOT CONNECTED";
+		return false;
+	}
+	else
+	{
+		//string query = "INSERT INTO products13102025(name,price,quantity) VALUES ('"
+			//+ product.getName() + "', " +
+			//to_string(product.getPrice()) + ", " +
+			//to_string(product.getQuantity()) + ");";
+
+		string query = "CALL insert_product13102025_proc('" + product.getName() +
+			"'," + to_string(product.getPrice()) +
+			"," + to_string(product.getQuantity()) + ");";
+
+
+
+		PGresult* res = PQexec(connectionString, query.c_str());
+
+		if (PQresultStatus(res) == PGRES_COMMAND_OK)
+		{
+			cout << "\nProduct added.";
+			PQclear(res);
+			return true;
+		}
+		else
+		{
+			cout << "\nProduct dont be added.";
+			PQclear(res);
+			return false;
+		}
+
+	}
+
+}
+
+
+
+
+
+// функция по выводу данных о товарах из БД через хранимую функцию sql
+vector<Product> ProductDA::getAllProsucts_2() {
+	vector<Product> products2;
+
+	if (connectionString == NULL) //или nullptr
+	{
+		cout << "\nError TAKE info from DB";
+		return products2;
+	}
+	else
+	{
+		PGresult* res = PQexec(connectionString, "SELECT * FROM get_all_products13102025_func() ORDER BY id;");
+
+		if (PQresultStatus(res) == PGRES_TUPLES_OK)
+		{
+			int rows = PQntuples(res);
+
+			for (int i = 0; i < rows; i++)
+			{
+				int id = stoi(PQgetvalue(res, i, 0));
+				string name = PQgetvalue(res, i, 1);
+				double price = stod(PQgetvalue(res, i, 2));
+				int quantity = stoi(PQgetvalue(res, i, 3));
+
+				products2.emplace_back(id, name, price, quantity);
+			}
+		}
+		PQclear(res);
+		return products2;
+
+	}
+}

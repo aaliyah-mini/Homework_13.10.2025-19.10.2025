@@ -1,0 +1,27 @@
+#pragma once
+#include <libpq-fe.h>
+#include <vector>
+#include "Product.h"
+
+class ProductDA
+{
+private:
+	PGconn* connectionString; //или conn
+
+public:
+	ProductDA(); //Конструктор для обращения к DA Слою
+	~ProductDA(); //Деструктор для завершения Сохранения и\или действий с БД
+
+	bool ConnectToDatabase(const char* conninfo);
+	void DisconnectFromDatabase();
+
+	bool insertProduct(const Product& product);
+	vector<Product> getAllProsucts();
+
+	// ДЗ функция по вставке данных о товаре в БД через хранимую процедуру sql
+	bool insertProduct_2(const Product& product);
+
+
+	// ДЗ функция по выводу данных о товарах из БД через хранимую функцию sql
+	vector<Product> getAllProsucts_2();
+};
